@@ -25,14 +25,24 @@ fun App() {
             if (currentGame == null) {
                 SetupScreen(onStart = { playerCount ->
                     game = FlipSeven(
-                        players = List(playerCount) { Player("Player ${it + 1}") },
+                        players = List(playerCount) { Player(playerIcon(it).label) },
                         totalRounds = 3,
                     )
                 })
             } else {
                 // TODO: game UI
-                Box(contentAlignment = Alignment.Center) {
+                Column(
+                    modifier = Modifier.padding(24.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     Text("Game started with ${currentGame.players.size} players")
+                    currentGame.players.forEachIndexed { index, player ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            PlayerIconView(playerIcon(index))
+                            Spacer(Modifier.width(8.dp))
+                            Text(player.name, color = playerIcon(index).color, fontWeight = FontWeight.Bold)
+                        }
+                    }
                 }
             }
         }
@@ -59,6 +69,12 @@ private fun SetupScreen(onStart: (playerCount: Int) -> Unit) {
             steps = MAX_PLAYERS - MIN_PLAYERS - 1, // one tick per whole number
             modifier = Modifier.width(300.dp),
         )
+
+        // Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        //    for (index in 0 until playerCount) {
+        //        PlayerIconView(playerIcon(index))
+        //    }
+        //}
 
         Button(onClick = { onStart(playerCount) }) {
             Text("Start")
