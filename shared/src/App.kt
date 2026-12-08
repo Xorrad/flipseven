@@ -3,7 +3,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.reload.DevelopmentEntryPoint
@@ -19,7 +19,15 @@ fun App() {
     // null until the players press "Start"
     var game by remember { mutableStateOf<FlipSeven?>(null) }
 
-    MaterialTheme {
+    // Buttons (and slider) use the card back colour, with white text, on a white background
+    val colors = lightColorScheme(
+        primary = backColor,
+        onPrimary = Color.White,
+        background = Color.White,
+        surface = Color.White,
+    )
+
+    MaterialTheme(colorScheme = colors) {
         Surface(Modifier.fillMaxSize()) {
             val currentGame = game
             if (currentGame == null) {
@@ -30,20 +38,11 @@ fun App() {
                     )
                 })
             } else {
-                // TODO: game UI
-                Column(
-                    modifier = Modifier.padding(24.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text("Game started with ${currentGame.players.size} players")
-                    currentGame.players.forEachIndexed { index, player ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            PlayerIconView(playerIcon(index))
-                            Spacer(Modifier.width(8.dp))
-                            Text(player.name, color = playerIcon(index).color, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
+                GameScreen(
+                    game = currentGame,
+                    onGameChange = { game = it },
+                    onNewGame = { game = null },
+                )
             }
         }
     }

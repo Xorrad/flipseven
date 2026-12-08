@@ -12,7 +12,7 @@ fun main() = application {
     Window(
         onCloseRequest = ::exitApplication,
         title = "Flip 7",
-        state = rememberWindowState(width = 480.dp, height = 640.dp),
+        state = rememberWindowState(width = 1200.dp, height = 850.dp),
     ) {
         App()
     }
