@@ -1,0 +1,211 @@
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+// Every size on a card is a fraction of the card width,
+// so the same card can be drawn small (in a hand) or big (in the gallery).
+
+/** Card height divided by card width. */
+const val CARD_RATIO = 1.4f
+
+val inkColor = Color(43, 36, 32)
+val paperColor = Color(240, 227, 193)
+val paperLightColor = Color(255, 246, 219)
+val backColor = Color(46, 42, 58)
+val bonusColor = Color(251, 185, 84)
+val bonusTextColor = Color(233, 78, 78)
+val freezeColor = Color(116, 201, 223)
+val flipThreeColor = Color(244, 236, 43)
+val secondChanceColor = Color(239, 99, 78)
+
+fun Card.color(): Color = when (this) {
+    Card.ZERO -> Color(231, 37, 125)
+    Card.ONE -> Color(196, 179, 155)
+    Card.TWO -> Color(218, 231, 28)
+    Card.THREE -> Color(233, 78, 108)
+    Card.FOUR -> Color(77, 192, 189)
+    Card.FIVE -> Color(57, 178, 78)
+    Card.SIX -> Color(196, 78, 157)
+    Card.SEVEN -> Color(218, 130, 128)
+    Card.EIGHT -> Color(181, 212, 133)
+    Card.NINE -> Color(244, 145, 42)
+    Card.TEN -> Color(236, 32, 42)
+    Card.ELEVEN -> Color(128, 167, 206)
+    Card.TWELVE -> Color(153, 135, 118)
+}
+
+/** Number card: big coloured number with its name written underneath. */
+@Composable
+fun NumberCard(card: Card, width: Dp = 120.dp) {
+    val numberSize = if (card.value >= 10) width.value * 0.5f else width.value * 0.64f
+
+    CardBox(width, paperColor) {
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            ColorBand(card.color(), width)
+
+            Box(
+                modifier = Modifier.fillMaxWidth().weight(1f),
+                contentAlignment = Alignment.Center,
+            ) {
+                OutlinedText(card.value.toString(), numberSize, card.color())
+            }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(paperLightColor)
+                    .border(width * 0.008f, inkColor.copy(alpha = 0.3f))
+                    .padding(vertical = width * 0.02f),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = card.name,
+                    color = inkColor,
+                    fontSize = (width.value * 0.09f).sp,
+                    // Without this the default line height (24sp) makes the label huge on small cards
+                    lineHeight = (width.value * 0.09f).sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                )
+            }
+
+            Spacer(Modifier.height(width * 0.03f))
+            ColorBand(card.color(), width)
+        }
+    }
+}
+
+/** Modifier card, e.g. "+4" or "×2". */
+@Composable
+fun BonusCard(text: String, width: Dp = 120.dp) {
+    CardBox(width, bonusColor) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            OutlinedText(text, width.value * 0.4f, bonusTextColor)
+        }
+    }
+}
+
+/** Action card, e.g. "FREEZE". */
+@Composable
+fun ActionCard(title: String, color: Color, width: Dp = 120.dp) {
+    CardBox(width, color) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(inkColor, RoundedCornerShape(width * 0.02f))
+                    .padding(vertical = width * 0.04f),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = title,
+                    color = color,
+                    fontSize = (width.value * 0.17f).sp,
+                    fontWeight = FontWeight.Black,
+                    textAlign = TextAlign.Center,
+                    lineHeight = (width.value * 0.18f).sp,
+                )
+            }
+        }
+    }
+}
+
+/** Back of every card. */
+@Composable
+fun BackCard(width: Dp = 120.dp) {
+    CardBox(width, backColor) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Box(
+                modifier = Modifier
+                    .size(width * 0.5f)
+                    .background(paperLightColor, CircleShape)
+                    .border(width * 0.015f, inkColor, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                OutlinedText("7", width.value * 0.34f, Card.SEVEN.color())
+            }
+        }
+    }
+}
+
+/**
+ * Shows [front] or the card back. Clicking the card turns it over.
+ */
+@Composable
+fun FlippableCard(width: Dp = 120.dp, front: @Composable () -> Unit) {
+    var faceUp by remember { mutableStateOf(true) }
+
+    Box(Modifier.clickable { faceUp = !faceUp }) {
+        if (faceUp) {
+            front()
+        } else {
+            BackCard(width)
+        }
+    }
+}
+
+/** The card shape: rounded rectangle with a dark border and an inner frame. */
+@Composable
+private fun CardBox(width: Dp, background: Color, content: @Composable () -> Unit) {
+    val height = width * CARD_RATIO
+    val shape = RoundedCornerShape(width * 0.06f)
+
+    Box(
+        modifier = Modifier
+            .size(width, height)
+            .background(background, shape)
+            .border(width * 0.012f, inkColor, shape)
+            .padding(width * 0.04f)
+            .border(width * 0.008f, inkColor.copy(alpha = 0.35f), RoundedCornerShape(width * 0.03f))
+            .padding(width * 0.03f)
+    ) {
+        content()
+    }
+}
+
+/** Thin coloured stripe at the top and bottom of number cards. */
+@Composable
+private fun ColorBand(color: Color, width: Dp) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(width * 0.04f)
+            .background(color, RoundedCornerShape(50))
+            .border(width * 0.008f, inkColor, RoundedCornerShape(50))
+    )
+}
+
+/**
+ * Big text with a dark outline.
+ * Drawn twice on top of each other: first the outline only, then the coloured letters.
+ */
+@Composable
+private fun OutlinedText(text: String, size: Float, color: Color) {
+    val style = TextStyle(
+        fontSize = size.sp,
+        lineHeight = size.sp,
+        fontWeight = FontWeight.Black,
+    )
+    Box(contentAlignment = Alignment.Center) {
+        Text(text, style = style.copy(drawStyle = Stroke(width = size * 0.1f)), color = inkColor)
+        Text(text, style = style, color = color)
+    }
+}
