@@ -59,7 +59,7 @@ fun NumberCard(card: Card, width: Dp = 120.dp) {
             modifier = Modifier.fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            ColorBand(card.color(), width)
+            // ColorBand(card.color(), width)
 
             Box(
                 modifier = Modifier.fillMaxWidth().weight(1f),
@@ -68,7 +68,7 @@ fun NumberCard(card: Card, width: Dp = 120.dp) {
                 OutlinedText(card.value.toString(), numberSize, card.color())
             }
 
-            Box(
+            /* Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(paperLightColor)
@@ -85,10 +85,10 @@ fun NumberCard(card: Card, width: Dp = 120.dp) {
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                 )
-            }
+            } */
 
-            Spacer(Modifier.height(width * 0.03f))
-            ColorBand(card.color(), width)
+            // Spacer(Modifier.height(width * 0.03f))
+            // ColorBand(card.color(), width)
         }
     }
 }
