@@ -49,9 +49,9 @@ fun CardGallery() {
 
                 Text("Action cards", fontWeight = FontWeight.Bold)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    FlippableCard(width) { ActionCard("FREEZE", freezeColor, width) }
-                    FlippableCard(width) { ActionCard("FLIP\nTHREE", flipThreeColor, width) }
-                    FlippableCard(width) { ActionCard("SECOND\nCHANCE", secondChanceColor, width) }
+                    for (action in Action.entries) {
+                        FlippableCard(width) { ActionCard(action, width) }
+                    }
                 }
 
                 Text("Back", fontWeight = FontWeight.Bold)

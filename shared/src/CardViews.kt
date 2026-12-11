@@ -128,6 +128,16 @@ fun ActionCard(title: String, color: Color, width: Dp = 120.dp) {
     }
 }
 
+/** Action card from the game model. */
+@Composable
+fun ActionCard(action: Action, width: Dp = 120.dp) {
+    when (action) {
+        Action.FREEZE -> ActionCard("FREEZE", freezeColor, width)
+        Action.FLIP_THREE -> ActionCard("FLIP\nTHREE", flipThreeColor, width)
+        Action.SECOND_CHANCE -> ActionCard("SECOND\nCHANCE", secondChanceColor, width)
+    }
+}
+
 /** Back of every card. */
 @Composable
 fun BackCard(width: Dp = 120.dp) {

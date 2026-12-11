@@ -1,4 +1,4 @@
-/** Anything that can be drawn from the deck: a number card or a bonus card. */
+/** Anything that can be drawn from the deck: a number, bonus or action card. */
 sealed interface DeckCard
 
 /** Number card. Drawing the same number twice in a round busts the player. */
@@ -29,4 +29,22 @@ enum class Bonus(val label: String, val points: Int) : DeckCard {
     PLUS_EIGHT("+8", 8),
     PLUS_TEN("+10", 10),
     TIMES_TWO("×2", 0),
+}
+
+/**
+ * Action card. Never busts the player, even if drawn several times.
+ * For Freeze and Flip Three, the player who draws it chooses who it is played on.
+ */
+enum class Action : DeckCard {
+    /** The chosen active player stops for this round and keeps their points. */
+    FREEZE,
+
+    /** The chosen active player must draw the next 3 cards (stops early if they bust). */
+    FLIP_THREE,
+
+    /**
+     * Kept by the player who drew it: cancels their next duplicate number instead of busting.
+     * Max one per player, an extra one is discarded.
+     */
+    SECOND_CHANCE,
 }

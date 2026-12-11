@@ -30,19 +30,27 @@ fun GameScreen(game: FlipSeven, onGameChange: (FlipSeven) -> Unit, onNewGame: ()
         val radiusX = (maxWidth - PANEL_WIDTH) / 2
         val radiusY = (maxHeight - PANEL_HEIGHT) / 2
 
+        // While an action card waits for a target, the player who drew it is the one playing.
+        val pending = game.pendingAction
+        val activePlayer = pending?.chooser ?: game.turn
+        val targets = game.targets()
+
         game.players.forEachIndexed { index, player ->
             // First player at the bottom, the others clockwise around the table.
             val angle = Math.toRadians(90.0 + index * 360.0 / game.players.size)
+            val isTarget = index in targets
             PlayerPanel(
                 player = player,
                 icon = playerIcon(index),
-                isCurrent = !game.isOver && index == game.turn,
+                isCurrent = !game.isOver && index == activePlayer,
+                isTarget = isTarget,
                 modifier = Modifier
                     .align(Alignment.Center)
                     .offset(
                         x = radiusX * cos(angle).toFloat(),
                         y = radiusY * sin(angle).toFloat(),
-                    ),
+                    )
+                    .clickable(enabled = isTarget) { onGameChange(game.chooseTarget(index)) },
             )
         }
 
@@ -53,6 +61,8 @@ fun GameScreen(game: FlipSeven, onGameChange: (FlipSeven) -> Unit, onNewGame: ()
         ) {
             if (game.isOver) {
                 GameOver(game, onNewGame)
+            } else if (pending != null) {
+                ChooseTarget(pending)
             } else {
                 Text("Round ${game.round} / ${game.totalRounds}", fontWeight = FontWeight.Bold)
 
@@ -70,18 +80,32 @@ fun GameScreen(game: FlipSeven, onGameChange: (FlipSeven) -> Unit, onNewGame: ()
 
 /**
  * One player, on separate lines: shape, name, points and the cards in their hand
- * (number cards first, then bonus cards).
- * The current player gets a light background in their colour.
+ * (number cards first, then bonus cards, then action cards).
+ * The current player gets a light background in their colour,
+ * players that can be picked as a target get a stronger one.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PlayerPanel(player: Player, icon: PlayerIcon, isCurrent: Boolean, modifier: Modifier) {
+private fun PlayerPanel(
+    player: Player,
+    icon: PlayerIcon,
+    isCurrent: Boolean,
+    isTarget: Boolean,
+    modifier: Modifier,
+) {
+    val background = when {
+        isTarget -> icon.color.copy(alpha = 0.35f)
+        isCurrent -> icon.color.copy(alpha = 0.15f)
+        else -> Color.Transparent
+    }
+
     Surface(
         shape = RoundedCornerShape(12.dp),
-        color = if (isCurrent) icon.color.copy(alpha = 0.15f) else Color.Transparent,
+        color = background,
         modifier = modifier
             .size(PANEL_WIDTH, PANEL_HEIGHT)
-            .alpha(if (player.status == Status.BUSTED) 0.5f else 1f),
+            // Greyed out once the player is out of the round (stayed, frozen or busted)
+            .alpha(if (player.status == Status.ACTIVE) 1f else 0.5f),
     ) {
         Column(
             modifier = Modifier.padding(10.dp),
@@ -109,9 +133,28 @@ private fun PlayerPanel(player: Player, icon: PlayerIcon, isCurrent: Boolean, mo
                 for (bonus in player.bonuses.sortedBy { it.ordinal }) {
                     BonusCard(bonus.label, HAND_CARD_WIDTH)
                 }
+                // Freeze and Flip Three are hidden once played: only show a Second Chance being held
+                for (action in player.actions.filter { it == Action.SECOND_CHANCE }) {
+                    ActionCard(action, HAND_CARD_WIDTH)
+                }
             }
         }
     }
+}
+
+/** Shown instead of the deck while an action card waits for a target. */
+@Composable
+private fun ChooseTarget(pending: PendingAction) {
+    val icon = playerIcon(pending.chooser)
+
+    ActionCard(pending.action, DECK_CARD_WIDTH)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        PlayerIconView(icon, size = 16.dp)
+        Spacer(Modifier.width(6.dp))
+        Text(icon.label, color = icon.color, fontWeight = FontWeight.Bold)
+        Text(", choose a player")
+    }
+    Text("(click a highlighted player)", color = Color.Gray)
 }
 
 @Composable
