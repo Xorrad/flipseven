@@ -1,12 +1,19 @@
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlin.math.cos
@@ -99,45 +106,93 @@ private fun PlayerPanel(
         else -> Color.Transparent
     }
 
+    // Greyed out once the player is out of the round (stayed, frozen or busted).
+    // Applied to each part separately so the red bust cross stays bright.
+    val fade = Modifier.alpha(if (player.status == Status.ACTIVE) 1f else 0.5f)
+
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = background,
-        modifier = modifier
-            .size(PANEL_WIDTH, PANEL_HEIGHT)
-            // Greyed out once the player is out of the round (stayed, frozen or busted)
-            .alpha(if (player.status == Status.ACTIVE) 1f else 0.5f),
+        modifier = modifier.size(PANEL_WIDTH, PANEL_HEIGHT),
     ) {
         Column(
             modifier = Modifier.padding(10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            PlayerIconView(icon, size = 24.dp)
+            Box(fade) {
+                PlayerIconView(icon, size = 24.dp)
+            }
 
-            Text(player.name, color = icon.color, fontWeight = FontWeight.Bold)
+            Text(player.name, color = icon.color, fontWeight = FontWeight.Bold, modifier = fade)
 
             // "{points this round} + {total} pts", this round's points greyed out
-            Row {
+            Row(fade) {
                 Text("${player.roundPoints} + ", color = Color.Gray)
                 Text("${player.points} pts", fontWeight = FontWeight.Bold)
             }
 
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                for (card in player.cards.sortedBy { it.ordinal }) {
-                    NumberCard(card, HAND_CARD_WIDTH)
+            // The hand, with a red cross drawn over it when the player busts
+            Box {
+                FlowRow(
+                    modifier = fade,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    for (card in player.cards.sortedBy { it.ordinal }) {
+                        NumberCard(card, HAND_CARD_WIDTH)
+                    }
+                    if (player.bonuses.size + player.actions.size > 0) Spacer(Modifier.width(8.dp))
+                    for (bonus in player.bonuses.sortedBy { it.ordinal }) {
+                        BonusCard(bonus.label, HAND_CARD_WIDTH)
+                    }
+                    // Freeze and Flip Three are hidden once played: only show a Second Chance being held
+                    for (action in player.actions.filter { it == Action.SECOND_CHANCE }) {
+                        ActionCard(action, HAND_CARD_WIDTH)
+                    }
                 }
-                Spacer(Modifier.width(8.dp))
-                for (bonus in player.bonuses.sortedBy { it.ordinal }) {
-                    BonusCard(bonus.label, HAND_CARD_WIDTH)
-                }
-                // Freeze and Flip Three are hidden once played: only show a Second Chance being held
-                for (action in player.actions.filter { it == Action.SECOND_CHANCE }) {
-                    ActionCard(action, HAND_CARD_WIDTH)
-                }
+                BustCross(busted = player.status == Status.BUSTED, modifier = Modifier.matchParentSize())
             }
+        }
+    }
+}
+
+/**
+ * Red cross drawn over a busted player's hand.
+ * When [busted] becomes true the cross draws itself: first line, then the second one.
+ */
+@Composable
+private fun BustCross(busted: Boolean, modifier: Modifier) {
+    // Goes from 0 (nothing drawn) to 1 (full cross). Disappears at once for the next round.
+    val progress by animateFloatAsState(
+        targetValue = if (busted) 1f else 0f,
+        animationSpec = if (busted) tween(durationMillis = 500) else snap(),
+    )
+
+    Canvas(modifier) {
+        val stroke = 4.dp.toPx()
+        val first = (progress * 2).coerceIn(0f, 1f)        // first half of the animation
+        val second = (progress * 2 - 1).coerceIn(0f, 1f)   // second half
+
+        if (first > 0f) {
+            // Top-left to bottom-right
+            drawLine(
+                color = Color.Red,
+                start = Offset(0f, 0f),
+                end = Offset(size.width * first, size.height * first),
+                strokeWidth = stroke,
+                cap = StrokeCap.Round,
+            )
+        }
+        if (second > 0f) {
+            // Top-right to bottom-left
+            drawLine(
+                color = Color.Red,
+                start = Offset(size.width, 0f),
+                end = Offset(size.width * (1 - second), size.height * second),
+                strokeWidth = stroke,
+                cap = StrokeCap.Round,
+            )
         }
     }
 }
