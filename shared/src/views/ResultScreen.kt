@@ -31,18 +31,26 @@ fun ResultScreen(game: FlipSeven, onNewGame: () -> Unit) {
     // Everyone with the best score wins (there can be a tie)
     val winners = ranking.filter { game.players[it].points == bestScore }
 
-    Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically),
-    ) {
-        VictoryLabel(game, winners)
+    Box(Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically),
+        ) {
+            VictoryLabel(game, winners)
 
-        ScoreTable(game, ranking)
+            ScoreTable(game, ranking)
 
-        Button(onClick = onNewGame) {
-            Text("New game")
+            Button(onClick = onNewGame) {
+                Text("New game")
+            }
         }
+
+        // On top of everything, in the players' colours
+        Confetti(
+            colors = game.players.indices.map { playerIcon(it).color },
+            modifier = Modifier.matchParentSize(),
+        )
     }
 }
 
