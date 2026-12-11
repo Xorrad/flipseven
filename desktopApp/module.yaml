@@ -3,6 +3,7 @@ product: jvm/app
 dependencies:
   - //shared
   - $compose.ui
+  - $compose.desktop.currentOs
   - $compose.preview
   - $libs.kotlinx.coroutines.swing
   - $libs.logback.classic
@@ -11,3 +12,4 @@ settings:
   compose: enabled
   jvm:
     mainClass: me.mimic.flipseven.MainKt
+    release: 17 # so the jar runs on Java 17+

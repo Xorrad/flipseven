@@ -1,0 +1,97 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # The ./kotlin wrapper downloads its own JRE, toolchain and dependencies: cache them
+      - name: Cache Kotlin toolchain
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/JetBrains
+          key: kotlin-${{ runner.os }}-${{ hashFiles('kotlin', '**/module.yaml', 'libs.versions.toml') }}
+          restore-keys: kotlin-${{ runner.os }}-
+
+      - name: Run tests
+        run: ./kotlin test
+
+  package:
+    name: Package (${{ matrix.name }})
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The jar contains the graphics native library of the OS it is built on,
+          # so each OS gets its own jar.
+          - os: ubuntu-latest
+            name: linux
+          - os: windows-latest
+            name: windows
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Kotlin toolchain
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/JetBrains
+            ~/AppData/Local/JetBrains
+          key: kotlin-${{ runner.os }}-${{ hashFiles('kotlin', '**/module.yaml', 'libs.versions.toml') }}
+          restore-keys: kotlin-${{ runner.os }}-
+
+      - name: Build executable jar (Linux)
+        if: runner.os != 'Windows'
+        run: ./kotlin package -m desktopApp -f executable-jar
+
+      - name: Build executable jar (Windows)
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: call kotlin.bat package -m desktopApp -f executable-jar
+
+      - name: Collect jar
+        run: |
+          mkdir -p dist
+          cp build/tasks/_desktopApp_executableJarJvm/desktopApp-jvm-executable.jar dist/flipseven-${{ matrix.name }}.jar
+
+      # --- Windows .exe: jpackage bundles the jar with a Java runtime, no Java install needed ---
+
+      - name: Set up JDK (for jpackage)
+        if: runner.os == 'Windows'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Build Windows app (.exe)
+        if: runner.os == 'Windows'
+        run: |
+          mkdir -p jpackage-input
+          cp dist/flipseven-windows.jar jpackage-input/flipseven.jar
+          jpackage --type app-image --name FlipSeven \
+            --input jpackage-input --main-jar flipseven.jar \
+            --dest jpackage-output
+
+      - name: Zip Windows app
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Compress-Archive -Path jpackage-output/FlipSeven -DestinationPath dist/FlipSeven-windows.zip
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: flipseven-${{ matrix.name }}
+          path: dist/

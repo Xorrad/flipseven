@@ -20,3 +20,5 @@ settings:
       packageName: me.mimic.flipseven.resources
       # Generate public accessors so other modules (and previews) can use Res.*
       exposedAccessors: true
+  jvm:
+    release: 17
