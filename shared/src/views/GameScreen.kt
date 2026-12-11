@@ -52,6 +52,9 @@ fun GameScreen(game: FlipSeven, onGameChange: (FlipSeven) -> Unit) {
     // Where the card being drawn is in its animation
     var drawStep by remember { mutableStateOf(DrawStep.NONE) }
 
+    // Player a Flip Three is being played on, while its 3 cards are animated (null otherwise)
+    var flipThreeTarget by remember { mutableStateOf<Int?>(null) }
+
     BoxWithConstraints(Modifier.fillMaxSize().padding(16.dp)) {
         // Players sit on an ellipse that fits in the window.
         val radiusX = (maxWidth - PANEL_WIDTH) / 2
@@ -79,7 +82,13 @@ fun GameScreen(game: FlipSeven, onGameChange: (FlipSeven) -> Unit) {
                 modifier = Modifier
                     .align(Alignment.Center)
                     .offset(seat(index).x, seat(index).y)
-                    .clickable(enabled = isTarget) { onGameChange(game.chooseTarget(index)) },
+                    .clickable(enabled = isTarget && flipThreeTarget == null) {
+                        if (pending?.action == Action.FLIP_THREE) {
+                            flipThreeTarget = index // animate the 3 cards first, then play it
+                        } else {
+                            onGameChange(game.chooseTarget(index))
+                        }
+                    },
             )
         }
 
@@ -88,7 +97,19 @@ fun GameScreen(game: FlipSeven, onGameChange: (FlipSeven) -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (pending != null) {
+            val target = flipThreeTarget
+            if (pending != null && target != null) {
+                FlipThreeCards(
+                    cards = game.deck.take(3),
+                    to = DpOffset(seat(target).x, seat(target).y + HAND_OFFSET_Y),
+                    fromWidth = DECK_CARD_WIDTH,
+                    toWidth = HAND_CARD_WIDTH,
+                    onDone = {
+                        onGameChange(game.chooseTarget(target))
+                        flipThreeTarget = null
+                    },
+                )
+            } else if (pending != null) {
                 ChooseTarget(pending)
             } else {
                 Text("Round ${game.round} / ${game.totalRounds}", fontWeight = FontWeight.Bold)

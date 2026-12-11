@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlin.math.sin
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
 // Every size on a card is a fraction of the card width,
@@ -228,10 +229,10 @@ fun FlippableCard(faceUp: Boolean, width: Dp = 120.dp, front: @Composable () -> 
 
 /**
  * The top card of the deck turning face up.
- * Starts face down, flips, stays visible a moment, then calls [onDone].
+ * Starts face down, waits [startDelay], flips, stays visible a moment, then calls [onDone].
  */
 @Composable
-fun RevealedCard(card: DeckCard, width: Dp, onDone: () -> Unit) {
+fun RevealedCard(card: DeckCard, width: Dp, startDelay: Duration = Duration.ZERO, onDone: () -> Unit) {
     var faceUp by remember { mutableStateOf(false) }
 
     FlippableCard(faceUp, width) {
@@ -240,6 +241,7 @@ fun RevealedCard(card: DeckCard, width: Dp, onDone: () -> Unit) {
 
     // Runs once, when the card appears
     LaunchedEffect(Unit) {
+        delay(startDelay)
         faceUp = true   // starts the flip animation (600 ms)
         delay(800.milliseconds)     // flip + time to see the card
         onDone()
@@ -251,7 +253,15 @@ fun RevealedCard(card: DeckCard, width: Dp, onDone: () -> Unit) {
  * shrinking from [fromWidth] to [toWidth] on the way, then calls [onDone].
  */
 @Composable
-fun FlyingCard(card: DeckCard, to: DpOffset, fromWidth: Dp, toWidth: Dp, onDone: () -> Unit) {
+fun FlyingCard(card: DeckCard, to: DpOffset, fromWidth: Dp, toWidth: Dp, onDone: () -> Unit) =
+    FlyingCards(listOf(card), to, fromWidth, toWidth, onDone)
+
+/**
+ * Face-up cards side by side, moving together by [to],
+ * shrinking from [fromWidth] to [toWidth] on the way, then calls [onDone].
+ */
+@Composable
+fun FlyingCards(cards: List<DeckCard>, to: DpOffset, fromWidth: Dp, toWidth: Dp, onDone: () -> Unit) {
     // 0 = at the start, 1 = arrived
     val progress = remember { Animatable(0f) }
 
@@ -271,7 +281,45 @@ fun FlyingCard(card: DeckCard, to: DpOffset, fromWidth: Dp, toWidth: Dp, onDone:
                 scaleY = scale
             }
     ) {
-        DeckCardFront(card, fromWidth)
+        // The whole row is scaled as one block, so the cards stay side by side
+        Row(horizontalArrangement = Arrangement.spacedBy(fromWidth * 0.1f)) {
+            for (card in cards) {
+                DeckCardFront(card, fromWidth)
+            }
+        }
+    }
+}
+
+/**
+ * Flip Three: the next [cards] are revealed side by side, one after the other,
+ * then fly together by [to] (to the target's hand), then calls [onDone].
+ * Clicking skips the animation.
+ */
+@Composable
+fun FlipThreeCards(cards: List<DeckCard>, to: DpOffset, fromWidth: Dp, toWidth: Dp, onDone: () -> Unit) {
+    var flying by remember { mutableStateOf(false) }
+
+    Box(Modifier.clickable { onDone() }) {
+        if (!flying) {
+            Row(horizontalArrangement = Arrangement.spacedBy(fromWidth * 0.1f)) {
+                cards.forEachIndexed { i, card ->
+                    RevealedCard(
+                        card = card,
+                        width = fromWidth,
+                        startDelay = 300.milliseconds * i, // flip one after the other
+                        // The last card to flip starts the flight
+                        onDone = { if (i == cards.lastIndex) flying = true },
+                    )
+                }
+            }
+        } else {
+            FlyingCards(cards, to, fromWidth, toWidth, onDone)
+        }
+    }
+
+    // Nothing left in the deck: nothing to show
+    if (cards.isEmpty()) {
+        LaunchedEffect(Unit) { onDone() }
     }
 }
 
