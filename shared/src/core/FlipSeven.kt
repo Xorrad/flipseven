@@ -137,6 +137,7 @@ data class FlipSeven(
         players = players.map {
             it.copy(
                 points = it.points + it.roundPoints,
+                roundScores = it.roundScores + it.roundPoints,
                 cards = emptyList(),
                 bonuses = emptyList(),
                 actions = emptyList(),

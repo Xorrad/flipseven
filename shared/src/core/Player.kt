@@ -9,6 +9,8 @@ data class Player(
     val bonuses: List<Bonus> = emptyList(),
     val actions: List<Action> = emptyList(),
     val points: Int = 0,
+    /** Score of each finished round, in order (their sum is [points]). */
+    val roundScores: List<Int> = emptyList(),
     val status: Status = Status.ACTIVE,
 ) {
     val hasSecondChance get() = Action.SECOND_CHANCE in actions

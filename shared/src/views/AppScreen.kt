@@ -44,11 +44,15 @@ fun App() {
                         )
                     },
                 )
+            } else if (currentGame.isOver) {
+                ResultScreen(
+                    game = currentGame,
+                    onNewGame = { game = null },
+                )
             } else {
                 GameScreen(
                     game = currentGame,
                     onGameChange = { game = it },
-                    onNewGame = { game = null },
                 )
             }
         }

@@ -48,7 +48,7 @@ private enum class DrawStep {
  * Clicking the deck draws a card for the current player.
  */
 @Composable
-fun GameScreen(game: FlipSeven, onGameChange: (FlipSeven) -> Unit, onNewGame: () -> Unit) {
+fun GameScreen(game: FlipSeven, onGameChange: (FlipSeven) -> Unit) {
     // Where the card being drawn is in its animation
     var drawStep by remember { mutableStateOf(DrawStep.NONE) }
 
@@ -74,7 +74,7 @@ fun GameScreen(game: FlipSeven, onGameChange: (FlipSeven) -> Unit, onNewGame: ()
             PlayerPanel(
                 player = player,
                 icon = playerIcon(index),
-                isCurrent = !game.isOver && index == activePlayer,
+                isCurrent = index == activePlayer,
                 isTarget = isTarget,
                 modifier = Modifier
                     .align(Alignment.Center)
@@ -88,9 +88,7 @@ fun GameScreen(game: FlipSeven, onGameChange: (FlipSeven) -> Unit, onNewGame: ()
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (game.isOver) {
-                GameOver(game, onNewGame)
-            } else if (pending != null) {
+            if (pending != null) {
                 ChooseTarget(pending)
             } else {
                 Text("Round ${game.round} / ${game.totalRounds}", fontWeight = FontWeight.Bold)
@@ -262,28 +260,4 @@ private fun ChooseTarget(pending: PendingAction) {
         Text(", choose a player")
     }
     Text("(click a highlighted player)", color = Color.Gray)
-}
-
-@Composable
-private fun GameOver(game: FlipSeven, onNewGame: () -> Unit) {
-    val winnerIndex = game.players.indices.maxBy { game.players[it].points }
-    val winner = game.players[winnerIndex]
-
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        PlayerIconView(playerIcon(winnerIndex))
-        Spacer(Modifier.width(8.dp))
-        Text(
-            winner.name,
-            color = playerIcon(winnerIndex).color,
-            fontWeight = FontWeight.Bold,
-            style = MaterialTheme.typography.titleLarge,
-        )
-        Text(
-            " wins with ${winner.points} points!",
-            style = MaterialTheme.typography.titleLarge,
-        )
-    }
-    Button(onClick = onNewGame) {
-        Text("New game")
-    }
 }

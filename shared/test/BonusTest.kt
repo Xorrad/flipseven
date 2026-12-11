@@ -30,6 +30,16 @@ class BonusTest {
     }
 
     @Test
+    fun roundScoresAreKeptForEachRound() {
+        var game = FlipSeven(listOf(Player("a")), totalRounds = 2, deck = listOf(Card.FIVE, Card.TWELVE))
+        game = game.hit().stay()   // round 1: 5 points (new shuffled deck after)
+        assertEquals(listOf(5), game.players[0].roundScores)
+        game = game.stay()         // round 2: 0 points
+        assertEquals(listOf(5, 0), game.players[0].roundScores)
+        assertEquals(5, game.players[0].points)
+    }
+
+    @Test
     fun drawingTheSameBonusTwiceNeverBusts() {
         val game = FlipSeven(listOf(Player("a")), totalRounds = 1, deck = listOf(Bonus.PLUS_TWO, Bonus.PLUS_TWO, Card.ONE))
         val next = game.hit().hit()
