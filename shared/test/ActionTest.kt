@@ -82,4 +82,49 @@ class ActionTest {
         val g = game(Action.FREEZE).hit().chooseTarget(2)
         assertEquals(Status.ACTIVE, g.players[0].status)
     }
+
+    /** Player "b" already holds a Second Chance and [hand] before the round goes on. */
+    private fun gameWithSecondChance(hand: List<Card>, vararg deck: DeckCard) = FlipSeven(
+        players = listOf(
+            Player("a"),
+            Player("b", cards = hand, actions = listOf(Action.SECOND_CHANCE)),
+            Player("c"),
+        ),
+        totalRounds = 1,
+        deck = deck.toList() + Card.TWELVE,
+    )
+
+    @Test
+    fun secondChanceHeldBeforeFlipThreeSavesFromCardInHand() {
+        // b has a 5, Flip Three gives them another 5
+        val next = gameWithSecondChance(listOf(Card.FIVE), Action.FLIP_THREE, Card.FIVE, Card.ONE, Card.TWO)
+            .hit().chooseTarget(1)
+        assertEquals(Status.ACTIVE, next.players[1].status)
+        assertEquals(listOf(Card.FIVE, Card.ONE, Card.TWO), next.players[1].cards)
+        assertTrue(!next.players[1].hasSecondChance)
+    }
+
+    @Test
+    fun secondChanceHeldBeforeFlipThreeSavesFromDuplicateAmongTheThree() {
+        val next = gameWithSecondChance(emptyList(), Action.FLIP_THREE, Card.THREE, Card.THREE, Card.FOUR)
+            .hit().chooseTarget(1)
+        assertEquals(Status.ACTIVE, next.players[1].status)
+        assertEquals(listOf(Card.THREE, Card.FOUR), next.players[1].cards)
+        assertTrue(!next.players[1].hasSecondChance)
+    }
+
+    @Test
+    fun secondChanceOnlyCancelsOneDuplicateInFlipThree() {
+        // Two different duplicates: only one can be cancelled
+        val next = gameWithSecondChance(listOf(Card.FIVE), Action.FLIP_THREE, Card.FIVE, Card.ONE, Card.ONE)
+            .hit().chooseTarget(1)
+        assertEquals(Status.BUSTED, next.players[1].status)
+    }
+
+    @Test
+    fun secondChanceDoesNotSaveFromThreeOfTheSameNumber() {
+        val next = gameWithSecondChance(listOf(Card.FIVE), Action.FLIP_THREE, Card.FIVE, Card.FIVE, Card.ONE)
+            .hit().chooseTarget(1)
+        assertEquals(Status.BUSTED, next.players[1].status)
+    }
 }
