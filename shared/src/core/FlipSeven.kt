@@ -23,6 +23,8 @@ data class FlipSeven(
     val deck: List<DeckCard> = defaultCards.shuffled(),
     /** Action cards waiting for a target, resolved one by one. */
     val pending: List<PendingAction> = emptyList(),
+    /** True once the round is finished, until [nextRound] is called. */
+    val roundOver: Boolean = false,
 ) {
     val currentPlayer get() = players[turn]
     val isOver get() = round > totalRounds
@@ -133,7 +135,15 @@ data class FlipSeven(
         return copy(turn = next)
     }
 
-    private fun endRound() = copy(
+    /**
+     * The round is finished: everything stays on the table (hands, busted players...)
+     * until [nextRound] is called, so the players can see how it ended.
+     */
+    private fun endRound() = copy(roundOver = true, pending = emptyList())
+
+    /** Adds this round's points to the totals and deals the next round (or ends the game). */
+    fun nextRound() = copy(
+        roundOver = false,
         players = players.map {
             it.copy(
                 points = it.points + it.roundPoints,

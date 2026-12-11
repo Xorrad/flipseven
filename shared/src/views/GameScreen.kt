@@ -77,7 +77,7 @@ fun GameScreen(game: FlipSeven, onGameChange: (FlipSeven) -> Unit) {
             PlayerPanel(
                 player = player,
                 icon = playerIcon(index),
-                isCurrent = index == activePlayer,
+                isCurrent = !game.roundOver && index == activePlayer,
                 isTarget = isTarget,
                 modifier = Modifier
                     .align(Alignment.Center)
@@ -98,7 +98,9 @@ fun GameScreen(game: FlipSeven, onGameChange: (FlipSeven) -> Unit) {
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             val target = flipThreeTarget
-            if (pending != null && target != null) {
+            if (game.roundOver) {
+                RoundOver(game)
+            } else if (pending != null && target != null) {
                 FlipThreeCards(
                     cards = game.deck.take(3),
                     to = DpOffset(seat(target).x, seat(target).y + HAND_OFFSET_Y),
@@ -153,7 +155,22 @@ fun GameScreen(game: FlipSeven, onGameChange: (FlipSeven) -> Unit) {
                 }
             }
         }
+
+        // End of round: a click anywhere goes to the next round (or to the results)
+        if (game.roundOver) {
+            Box(Modifier.matchParentSize().clickable { onGameChange(game.nextRound()) })
+        }
     }
+}
+
+/** Shown instead of the deck once the round is finished, until the players click. */
+@Composable
+private fun RoundOver(game: FlipSeven) {
+    Text("Round ${game.round} / ${game.totalRounds} over", fontWeight = FontWeight.Bold)
+    Text(
+        if (game.round == game.totalRounds) "Click to see the results" else "Click to continue",
+        color = Color.Gray,
+    )
 }
 
 /**

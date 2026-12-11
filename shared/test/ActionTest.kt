@@ -127,4 +127,17 @@ class ActionTest {
             .hit().chooseTarget(1)
         assertEquals(Status.BUSTED, next.players[1].status)
     }
+
+    @Test
+    fun lastPlayerBustStaysVisibleUntilNextRound() {
+        val g = FlipSeven(listOf(Player("a")), totalRounds = 2, deck = listOf(Card.FIVE, Card.FIVE, Card.ONE)).hit().hit()
+        assertTrue(g.roundOver)
+        assertEquals(Status.BUSTED, g.players[0].status)
+        assertEquals(listOf(Card.FIVE, Card.FIVE), g.players[0].cards)
+
+        val next = g.nextRound()
+        assertTrue(!next.roundOver)
+        assertEquals(2, next.round)
+        assertEquals(emptyList(), next.players[0].cards)
+    }
 }

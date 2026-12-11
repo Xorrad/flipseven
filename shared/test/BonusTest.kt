@@ -1,6 +1,7 @@
 import core.*
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class BonusTest {
     @Test
@@ -32,9 +33,12 @@ class BonusTest {
     @Test
     fun roundScoresAreKeptForEachRound() {
         var game = FlipSeven(listOf(Player("a")), totalRounds = 2, deck = listOf(Card.FIVE, Card.TWELVE))
-        game = game.hit().stay()   // round 1: 5 points (new shuffled deck after)
+        game = game.hit().stay()   // round 1: 5 points
+        assertTrue(game.roundOver)
+        assertEquals(emptyList(), game.players[0].roundScores) // not counted until the next round starts
+        game = game.nextRound()    // new shuffled deck
         assertEquals(listOf(5), game.players[0].roundScores)
-        game = game.stay()         // round 2: 0 points
+        game = game.stay().nextRound() // round 2: 0 points
         assertEquals(listOf(5, 0), game.players[0].roundScores)
         assertEquals(5, game.players[0].points)
     }
