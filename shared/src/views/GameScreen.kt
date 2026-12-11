@@ -58,6 +58,9 @@ fun GameScreen(game: FlipSeven, onGameChange: (FlipSeven) -> Unit) {
     // Where the card being drawn is in its animation
     var drawStep by remember { mutableStateOf(DrawStep.NONE) }
 
+    // Player a Freeze / Flip Three card is flying to, once chosen (null otherwise)
+    var actionTarget by remember { mutableStateOf<Int?>(null) }
+
     // Player a Flip Three is being played on, while its 3 cards are animated (null otherwise)
     var flipThreeTarget by remember { mutableStateOf<Int?>(null) }
 
@@ -80,6 +83,7 @@ fun GameScreen(game: FlipSeven, onGameChange: (FlipSeven) -> Unit) {
 
         game.players.forEachIndexed { index, player ->
             val isTarget = index in targets
+            val canPick = isTarget && actionTarget == null && flipThreeTarget == null
             PlayerPanel(
                 player = player,
                 icon = playerIcon(index),
@@ -88,12 +92,11 @@ fun GameScreen(game: FlipSeven, onGameChange: (FlipSeven) -> Unit) {
                 modifier = Modifier
                     .align(Alignment.Center)
                     .offset(seat(index).x, seat(index).y)
-                    .clickable(enabled = isTarget && flipThreeTarget == null) {
-                        if (pending?.action == Action.FLIP_THREE) {
-                            flipThreeTarget = index // animate the 3 cards first, then play it
-                        } else {
-                            onGameChange(game.chooseTarget(index))
-                        }
+                    // Hand cursor over the players that can be picked
+                    .pointerHoverIcon(if (canPick) PointerIcon.Hand else PointerIcon.Default)
+                    // The action card first flies to the chosen player (see ChooseTarget)
+                    .clickable(enabled = canPick) {
+                        actionTarget = index
                     },
             )
         }
@@ -118,7 +121,20 @@ fun GameScreen(game: FlipSeven, onGameChange: (FlipSeven) -> Unit) {
                     },
                 )
             } else if (pending != null) {
-                ChooseTarget(pending)
+                val flyTarget = actionTarget
+                ChooseTarget(
+                    pending = pending,
+                    // The card sits a bit higher than the deck, so it has a bit further to go
+                    flyTo = flyTarget?.let { DpOffset(seat(it).x, seat(it).y + HAND_OFFSET_Y + 18.dp) },
+                    onFlown = {
+                        if (pending.action == Action.FLIP_THREE) {
+                            flipThreeTarget = flyTarget // animate the 3 cards, then play it
+                        } else {
+                            onGameChange(game.chooseTarget(flyTarget!!))
+                        }
+                        actionTarget = null
+                    },
+                )
             } else {
                 Text("Round ${game.round} / ${game.totalRounds}", fontWeight = FontWeight.Bold)
 
@@ -158,7 +174,15 @@ fun GameScreen(game: FlipSeven, onGameChange: (FlipSeven) -> Unit) {
                         DrawStep.REVEAL -> RevealedCard(
                             card = game.deck.first(),
                             width = DECK_CARD_WIDTH,
-                            onDone = { drawStep = DrawStep.FLY },
+                            onDone = {
+                                val card = game.deck.first()
+                                // Freeze / Flip Three don't go to the hand: the player picks a target right away
+                                if (card == Action.FREEZE || card == Action.FLIP_THREE) {
+                                    finishDraw()
+                                } else {
+                                    drawStep = DrawStep.FLY
+                                }
+                            },
                         )
                         DrawStep.FLY -> FlyingCard(
                             card = game.deck.first(),
@@ -322,12 +346,26 @@ private fun BustCross(busted: Boolean, modifier: Modifier) {
     }
 }
 
-/** Shown instead of the deck while an action card waits for a target. */
+/**
+ * Shown instead of the deck while an action card waits for a target.
+ * Once a target is chosen ([flyTo] is set), the card flies to their hand, then calls [onFlown].
+ */
 @Composable
-private fun ChooseTarget(pending: PendingAction) {
+private fun ChooseTarget(pending: PendingAction, flyTo: DpOffset?, onFlown: () -> Unit) {
     val icon = playerIcon(pending.chooser)
 
-    ActionCard(pending.action, DECK_CARD_WIDTH)
+    if (flyTo == null) {
+        ActionCard(pending.action, DECK_CARD_WIDTH)
+    } else {
+        // Target chosen: the card flies to their hand
+        FlyingCard(
+            card = pending.action,
+            to = flyTo,
+            fromWidth = DECK_CARD_WIDTH,
+            toWidth = HAND_CARD_WIDTH,
+            onDone = onFlown,
+        )
+    }
     Row(verticalAlignment = Alignment.CenterVertically) {
         PlayerIconView(icon, size = 16.dp)
         Spacer(Modifier.width(6.dp))
