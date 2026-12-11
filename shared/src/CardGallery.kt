@@ -42,8 +42,8 @@ fun CardGallery() {
 
                 Text("Modifier cards", fontWeight = FontWeight.Bold)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    for (text in listOf("×2", "+2", "+4", "+6", "+8", "+10")) {
-                        FlippableCard(width) { BonusCard(text, width) }
+                    for (bonus in Bonus.entries) {
+                        FlippableCard(width) { BonusCard(bonus.label, width) }
                     }
                 }
 

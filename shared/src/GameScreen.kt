@@ -69,7 +69,8 @@ fun GameScreen(game: FlipSeven, onGameChange: (FlipSeven) -> Unit, onNewGame: ()
 }
 
 /**
- * One player, on separate lines: shape, name, points and the cards in their hand.
+ * One player, on separate lines: shape, name, points and the cards in their hand
+ * (number cards first, then bonus cards).
  * The current player gets a light background in their colour.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -103,6 +104,10 @@ private fun PlayerPanel(player: Player, icon: PlayerIcon, isCurrent: Boolean, mo
             ) {
                 for (card in player.cards.sortedBy { it.ordinal }) {
                     NumberCard(card, HAND_CARD_WIDTH)
+                }
+                Spacer(Modifier.width(8.dp))
+                for (bonus in player.bonuses.sortedBy { it.ordinal }) {
+                    BonusCard(bonus.label, HAND_CARD_WIDTH)
                 }
             }
         }
