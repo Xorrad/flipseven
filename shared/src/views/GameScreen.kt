@@ -6,6 +6,9 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -16,6 +19,9 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
@@ -122,12 +128,27 @@ fun GameScreen(game: FlipSeven, onGameChange: (FlipSeven) -> Unit) {
                     drawStep = DrawStep.NONE
                 }
 
+                // The deck grows a little while the mouse is over it (only when a card can be drawn)
+                val deckHover = remember { MutableInteractionSource() }
+                val isDeckHovered by deckHover.collectIsHoveredAsState()
+                val deckScale by animateFloatAsState(
+                    targetValue = if (isDeckHovered && drawStep == DrawStep.NONE) 1.05f else 1f,
+                    animationSpec = tween(durationMillis = 150),
+                )
+
                 // The deck. Clicking it: the top card flips, flies to the player's hand, then is added.
                 // Clicking again during the animation skips it.
                 Box(
-                    Modifier.clickable {
-                        if (drawStep == DrawStep.NONE) drawStep = DrawStep.REVEAL else finishDraw()
-                    }
+                    Modifier
+                        .graphicsLayer {
+                            scaleX = deckScale
+                            scaleY = deckScale
+                        }
+                        .hoverable(deckHover)
+                        .pointerHoverIcon(PointerIcon.Hand) // hand cursor: the deck can be clicked
+                        .clickable {
+                            if (drawStep == DrawStep.NONE) drawStep = DrawStep.REVEAL else finishDraw()
+                        }
                 ) {
                     BackCard(DECK_CARD_WIDTH) // rest of the deck, under the drawn card
 
