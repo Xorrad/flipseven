@@ -177,6 +177,17 @@ private fun PlayerPanel(
         else -> Color.Transparent
     }
 
+    // True while the player's Second Chance is breaking (it was just used to cancel a duplicate)
+    var secondChanceBreaking by remember { mutableStateOf(false) }
+    var hadSecondChance by remember { mutableStateOf(player.hasSecondChance) }
+    LaunchedEffect(player.hasSecondChance) {
+        // Lost it while still having cards = used it (at the end of a round the hand is empty)
+        if (hadSecondChance && !player.hasSecondChance && player.cards.isNotEmpty()) {
+            secondChanceBreaking = true
+        }
+        hadSecondChance = player.hasSecondChance
+    }
+
     // Greyed out once the player is out of the round (stayed, frozen or busted).
     // Applied to each part separately so the red bust cross stays bright.
     val fade = Modifier.alpha(if (player.status == Status.ACTIVE) 1f else 0.5f)
@@ -220,6 +231,11 @@ private fun PlayerPanel(
                     // Freeze and Flip Three are hidden once played: only show a Second Chance being held
                     for (action in player.actions.filter { it == Action.SECOND_CHANCE }) {
                         ActionCard(action, HAND_CARD_WIDTH)
+                    }
+                    if (secondChanceBreaking) {
+                        BreakingCard(width = HAND_CARD_WIDTH, onDone = { secondChanceBreaking = false }) {
+                            ActionCard(Action.SECOND_CHANCE, HAND_CARD_WIDTH)
+                        }
                     }
                 }
                 BustCross(busted = player.status == Status.BUSTED, modifier = Modifier.matchParentSize())

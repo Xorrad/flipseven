@@ -16,6 +16,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.TextStyle
@@ -320,6 +322,55 @@ fun FlipThreeCards(cards: List<DeckCard>, to: DpOffset, fromWidth: Dp, toWidth: 
     // Nothing left in the deck: nothing to show
     if (cards.isEmpty()) {
         LaunchedEffect(Unit) { onDone() }
+    }
+}
+
+/**
+ * A card breaking in two: the halves tilt apart, fall and fade out, then calls [onDone].
+ * Used when a Second Chance is spent.
+ */
+@Composable
+fun BreakingCard(width: Dp, onDone: () -> Unit, card: @Composable () -> Unit) {
+    // 0 = whole card, 1 = halves gone
+    val progress = remember { Animatable(0f) }
+
+    LaunchedEffect(Unit) {
+        progress.animateTo(1f, tween(durationMillis = 800, easing = FastOutSlowInEasing))
+        onDone()
+    }
+
+    val p = progress.value
+
+    Box {
+        // Left half: tilts left and falls
+        Box(
+            Modifier
+                .graphicsLayer {
+                    rotationZ = -30f * p
+                    translationX = -width.toPx() * 0.4f * p
+                    translationY = width.toPx() * 0.8f * p
+                    alpha = 1f - p
+                }
+                // Only draw the left half of the card
+                .drawWithContent { clipRect(right = size.width / 2) { this@drawWithContent.drawContent() } }
+        ) {
+            card()
+        }
+
+        // Right half: tilts right and falls
+        Box(
+            Modifier
+                .graphicsLayer {
+                    rotationZ = 30f * p
+                    translationX = width.toPx() * 0.4f * p
+                    translationY = width.toPx() * 0.8f * p
+                    alpha = 1f - p
+                }
+                // Only draw the right half of the card
+                .drawWithContent { clipRect(left = size.width / 2) { this@drawWithContent.drawContent() } }
+        ) {
+            card()
+        }
     }
 }
 
