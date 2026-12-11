@@ -1,5 +1,8 @@
 # Flip Seven
 
+[![Tests](https://github.com/Xorrad/flipseven/actions/workflows/ci.yml/badge.svg)](https://github.com/Xorrad/flipseven/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Xorrad/flipseven)](https://github.com/Xorrad/flipseven/releases/latest)
+
 ![Capture d'écran du jeu](screenshot.png)
 
 ## Sommaire
