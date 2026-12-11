@@ -1,3 +1,6 @@
+package core
+
+
 /**
  * Number cards (as many copies as their value, and one 0),
  * one of each bonus card and 3 of each action card.

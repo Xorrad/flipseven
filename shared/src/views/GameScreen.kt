@@ -1,3 +1,6 @@
+package views
+
+import core.*
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
@@ -6,8 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -15,6 +17,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import kotlin.math.cos
 import kotlin.math.sin
@@ -25,6 +28,20 @@ private val HAND_CARD_WIDTH = 30.dp
 private val DECK_CARD_WIDTH = 100.dp
 
 /**
+ * Where the flying card lands, below the centre of a player panel (roughly).
+ * ≈ 22dp from the panel centre to the middle of the hand
+ * + ≈ 10dp because the deck sits a bit above the centre of the table.
+ */
+private val HAND_OFFSET_Y = 32.dp
+
+/** Steps of drawing a card from the deck. */
+private enum class DrawStep {
+    NONE,   // nothing happening
+    REVEAL, // top card flipping face up on the deck
+    FLY,    // card moving to the player's hand
+}
+
+/**
  * The table: the deck in the middle with the Stay button under it,
  * and the players sitting around it.
  *
@@ -32,10 +49,20 @@ private val DECK_CARD_WIDTH = 100.dp
  */
 @Composable
 fun GameScreen(game: FlipSeven, onGameChange: (FlipSeven) -> Unit, onNewGame: () -> Unit) {
+    // Where the card being drawn is in its animation
+    var drawStep by remember { mutableStateOf(DrawStep.NONE) }
+
     BoxWithConstraints(Modifier.fillMaxSize().padding(16.dp)) {
         // Players sit on an ellipse that fits in the window.
         val radiusX = (maxWidth - PANEL_WIDTH) / 2
         val radiusY = (maxHeight - PANEL_HEIGHT) / 2
+
+        /** Position of player [index]'s panel, from the centre of the table. */
+        fun seat(index: Int): DpOffset {
+            // First player at the bottom, the others clockwise around the table.
+            val angle = Math.toRadians(90.0 + index * 360.0 / game.players.size)
+            return DpOffset(radiusX * cos(angle).toFloat(), radiusY * sin(angle).toFloat())
+        }
 
         // While an action card waits for a target, the player who drew it is the one playing.
         val pending = game.pendingAction
@@ -43,8 +70,6 @@ fun GameScreen(game: FlipSeven, onGameChange: (FlipSeven) -> Unit, onNewGame: ()
         val targets = game.targets()
 
         game.players.forEachIndexed { index, player ->
-            // First player at the bottom, the others clockwise around the table.
-            val angle = Math.toRadians(90.0 + index * 360.0 / game.players.size)
             val isTarget = index in targets
             PlayerPanel(
                 player = player,
@@ -53,10 +78,7 @@ fun GameScreen(game: FlipSeven, onGameChange: (FlipSeven) -> Unit, onNewGame: ()
                 isTarget = isTarget,
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .offset(
-                        x = radiusX * cos(angle).toFloat(),
-                        y = radiusY * sin(angle).toFloat(),
-                    )
+                    .offset(seat(index).x, seat(index).y)
                     .clickable(enabled = isTarget) { onGameChange(game.chooseTarget(index)) },
             )
         }
@@ -73,11 +95,41 @@ fun GameScreen(game: FlipSeven, onGameChange: (FlipSeven) -> Unit, onNewGame: ()
             } else {
                 Text("Round ${game.round} / ${game.totalRounds}", fontWeight = FontWeight.Bold)
 
-                Box(Modifier.clickable { onGameChange(game.hit()) }) {
-                    BackCard(DECK_CARD_WIDTH)
+                // Gives the drawn card to the player
+                fun finishDraw() {
+                    onGameChange(game.hit())
+                    drawStep = DrawStep.NONE
                 }
 
-                Button(onClick = { onGameChange(game.stay()) }) {
+                // The deck. Clicking it: the top card flips, flies to the player's hand, then is added.
+                // Clicking again during the animation skips it.
+                Box(
+                    Modifier.clickable {
+                        if (drawStep == DrawStep.NONE) drawStep = DrawStep.REVEAL else finishDraw()
+                    }
+                ) {
+                    BackCard(DECK_CARD_WIDTH) // rest of the deck, under the drawn card
+
+                    // Leaving the screen cancels their timers, so a skip can't draw twice
+                    when (drawStep) {
+                        DrawStep.NONE -> {}
+                        DrawStep.REVEAL -> RevealedCard(
+                            card = game.deck.first(),
+                            width = DECK_CARD_WIDTH,
+                            onDone = { drawStep = DrawStep.FLY },
+                        )
+                        DrawStep.FLY -> FlyingCard(
+                            card = game.deck.first(),
+                            // The hand is a bit below the panel's centre
+                            to = DpOffset(seat(game.turn).x, seat(game.turn).y + HAND_OFFSET_Y),
+                            fromWidth = DECK_CARD_WIDTH,
+                            toWidth = HAND_CARD_WIDTH,
+                            onDone = { finishDraw() },
+                        )
+                    }
+                }
+
+                Button(enabled = drawStep == DrawStep.NONE, onClick = { onGameChange(game.stay()) }) {
                     Text("Stay")
                 }
             }

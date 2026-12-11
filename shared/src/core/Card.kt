@@ -1,3 +1,5 @@
+package core
+
 /** Anything that can be drawn from the deck: a number, bonus or action card. */
 sealed interface DeckCard
 

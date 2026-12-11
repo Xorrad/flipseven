@@ -1,7 +1,7 @@
 package me.mimic.flipseven
 
-import App
-import CardGallery
+import views.App
+import views.CardGallery
 import androidx.compose.runtime.*
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window

@@ -1,3 +1,6 @@
+package core
+
+
 enum class Status { ACTIVE, STAYED, BUSTED }
 
 data class Player(

@@ -1,3 +1,10 @@
+package views
+
+import core.*
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
@@ -9,13 +16,18 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
+import kotlin.math.sin
+import kotlin.time.Duration.Companion.milliseconds
 
 // Every size on a card is a fraction of the card width,
 // so the same card can be drawn small (in a hand) or big (in the gallery).
@@ -138,6 +150,16 @@ fun ActionCard(action: Action, width: Dp = 120.dp) {
     }
 }
 
+/** Front of any card from the deck (number, bonus or action). */
+@Composable
+fun DeckCardFront(card: DeckCard, width: Dp = 120.dp) {
+    when (card) {
+        is Card -> NumberCard(card, width)
+        is Bonus -> BonusCard(card.label, width)
+        is Action -> ActionCard(card, width)
+    }
+}
+
 /** Back of every card. */
 @Composable
 fun BackCard(width: Dp = 120.dp) {
@@ -164,11 +186,92 @@ fun FlippableCard(width: Dp = 120.dp, front: @Composable () -> Unit) {
     var faceUp by remember { mutableStateOf(true) }
 
     Box(Modifier.clickable { faceUp = !faceUp }) {
-        if (faceUp) {
+        FlippableCard(faceUp, width, front)
+    }
+}
+
+/**
+ * Shows [front] when [faceUp] is true, the card back otherwise.
+ * Changing [faceUp] turns the card over with a 3D rotation around its vertical axis.
+ */
+@Composable
+fun FlippableCard(faceUp: Boolean, width: Dp = 120.dp, front: @Composable () -> Unit) {
+    // 0° = front facing us, 180° = back facing us
+    val rotation by animateFloatAsState(
+        targetValue = if (faceUp) 0f else 180f,
+        animationSpec = tween(durationMillis = 600, easing = FastOutSlowInEasing),
+    )
+
+    // The card comes a bit closer (bigger) halfway through the flip, when it is edge-on
+    val lift = 1f + 0.1f * sin(Math.toRadians(rotation.toDouble())).toFloat()
+
+    Box(
+        Modifier.graphicsLayer {
+            rotationY = rotation
+            scaleX = lift
+            scaleY = lift
+            // Camera further away = softer perspective (default looks too stretched)
+            cameraDistance = 12f * density
+        }
+    ) {
+        if (rotation < 90f) {
             front()
         } else {
-            BackCard(width)
+            // Past 90° we see the other side. It would be drawn mirrored,
+            // so turn it another 180° to show it the right way round.
+            Box(Modifier.graphicsLayer { rotationY = 180f }) {
+                BackCard(width)
+            }
         }
+    }
+}
+
+/**
+ * The top card of the deck turning face up.
+ * Starts face down, flips, stays visible a moment, then calls [onDone].
+ */
+@Composable
+fun RevealedCard(card: DeckCard, width: Dp, onDone: () -> Unit) {
+    var faceUp by remember { mutableStateOf(false) }
+
+    FlippableCard(faceUp, width) {
+        DeckCardFront(card, width)
+    }
+
+    // Runs once, when the card appears
+    LaunchedEffect(Unit) {
+        faceUp = true   // starts the flip animation (600 ms)
+        delay(800.milliseconds)     // flip + time to see the card
+        onDone()
+    }
+}
+
+/**
+ * A face-up card moving by [to] from where it is drawn,
+ * shrinking from [fromWidth] to [toWidth] on the way, then calls [onDone].
+ */
+@Composable
+fun FlyingCard(card: DeckCard, to: DpOffset, fromWidth: Dp, toWidth: Dp, onDone: () -> Unit) {
+    // 0 = at the start, 1 = arrived
+    val progress = remember { Animatable(0f) }
+
+    LaunchedEffect(Unit) {
+        progress.animateTo(1f, tween(durationMillis = 500, easing = FastOutSlowInEasing))
+        onDone()
+    }
+
+    val p = progress.value
+    val scale = 1f + (toWidth / fromWidth - 1f) * p // from start size to end size
+
+    Box(
+        Modifier
+            .offset(to.x * p, to.y * p)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+    ) {
+        DeckCardFront(card, fromWidth)
     }
 }
 
