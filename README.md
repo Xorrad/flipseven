@@ -1,27 +1,63 @@
-This is a Kotlin Multiplatform project targeting Desktop (JVM), built with
-the [Kotlin Toolchain](https://kotlin-toolchain.org/dev/).
+# Flip Seven
 
-- [/desktopApp](./desktopApp) contains the desktop (JVM) application.
-- [/shared](./shared) holds the code shared across your applications — Compose UI, business logic, and platform-specific
-  implementations. [src](./shared/src) is for common code; the sibling `src@<platform>` folders (for example
-  `src@android`) hold code compiled only for the platform named in the folder.
+![Capture d'écran du jeu](screenshot.png)
 
-The `kotlin` (macOS/Linux) and `kotlin.bat` (Windows) scripts in the project root are self-bootstrapping wrappers for
-the Kotlin Toolchain: they download the pinned toolchain version on first use, so no separate installation is required.
-Build the whole project with `./kotlin build`.
+## Sommaire
 
-### Running
+- [Introduction](#introduction)
+- [Fonctionnalités](#fonctionnalités)
+- [Difficultés](#difficultés)
+- [Utilisation](#utilisation)
 
-Use the run configurations provided by the run widget in your IDE's toolbar. You can also run each module from the
-command line:
+## Introduction
+Projet d'IHM pour l'année 2026-2027 sur le jeu de cartes Flip 7, réalisé en Kotlin avec
+Compose Desktop par :
+- Aymeric Emond
 
-- Desktop app: `./kotlin run -m desktopApp`
+L'organisation du code est décrite dans [ARCHITECTURE.md](ARCHITECTURE.md).
 
-### Testing
+## Fonctionnalités
 
-Run the project's tests with `./kotlin test`, or `./kotlin test -m <module>` for a single module.
+### Partie
+Au lancement, on choisit le nombre de joueurs (2 à 6) et de manches (1 à 10).
+Chaque joueur est représenté par une forme et une couleur (Cercle, Carré, Triangle...)
+et ils sont placés autour de la pioche.  
+À son tour, un joueur pioche une carte en cliquant sur la pioche, ou s'arrête avec le bouton
+`Stay` pour garder ses points. Piocher deux fois le même nombre le fait perdre (busted) et il ne
+marque aucun point pour la manche. La partie se termine sur un écran de résultats avec le score
+de chaque manche et le total.
 
----
+### Cartes
+- **Nombres** (0 à 12) : autant d'exemplaires que leur valeur (un seul 0).
+- **Bonus** (+2 à +10, ×2) : s'ajoutent au score, le ×2 double le score de la manche.
+- **Actions** (3 exemplaires de chaque) :
+  - *Freeze* : le joueur ciblé s'arrête pour la manche.
+  - *Flip Three* : le joueur ciblé pioche 3 cartes d'un coup.
+  - *Second Chance* : annule le prochain doublon du joueur.
 
-Learn more
-about [Kotlin Multiplatform](https://www.jetbrains.com/help/kotlin-multiplatform-dev/get-started.html), [Kotlin Toolchain](https://kotlin-toolchain.org/dev/), [Compose Multiplatform](https://kotlinlang.org/compose-multiplatform/).
+Pour Freeze et Flip Three, le joueur qui pioche la carte choisit sa cible en cliquant sur un joueur.
+
+### Interface / Animations
+Les cartes sont dessinées entièrement en Compose (pas d'images). Les cartes se retournent en 3D
+puis volent jusqu'à la main du joueur, une croix rouge apparaît sur la main d'un joueur éliminé,
+la Second Chance se brise quand elle est utilisée et des confettis tombent sur l'écran de victoire.
+Cliquer pendant une animation permet de la passer.
+
+## Difficultés
+- Garder la logique du jeu simple malgré les animations : l'état du jeu n'est modifié qu'une fois
+  l'animation terminée.
+- Les règles de Flip Three combinées à Second Chance, avec des tests unitaires pour chaque cas.
+- Un rectangle noir apparaissait dans la fenêtre maximisée sous Linux (XWayland), corrigé en créant
+  directement la fenêtre à la taille de l'écran.
+
+## Utilisation
+Le projet utilise le Kotlin Toolchain via les scripts `kotlin` (Linux/macOS) et `kotlin.bat` (Windows),
+aucune installation n'est nécessaire.
+
+```sh
+./kotlin run -m desktopApp   # lancer le jeu
+./kotlin test                # lancer les tests
+```
+
+Un `.jar` (Linux et Windows) et un `.exe` Windows sont générés à chaque push par
+[GitHub Actions](.github/workflows/ci.yml), téléchargeables depuis l'onglet *Actions*.
